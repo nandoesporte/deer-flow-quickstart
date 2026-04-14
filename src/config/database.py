@@ -116,10 +116,19 @@ class SessionMessage(Base):
 # Database connection and session management
 def get_database_url() -> str:
     """Get database URL from environment variables."""
-    # Check if full URL is provided
-    full_url = os.getenv("RESEARCH_DB_URL")
-    if full_url:
-        return full_url
+    # Check if RESEARCH_DB_URL is set and contains a valid PostgreSQL URL.
+    # On Railway, reference variables like ${{ Postgres.DATABASE_URL }} may not
+    # expand properly at runtime, leaving the literal reference string in place.
+    # In that case we fall back to DATABASE_URL, which is injected directly by
+    # the Postgres service and always contains the real connection string.
+    research_db_url = os.getenv("RESEARCH_DB_URL")
+    if research_db_url and research_db_url.startswith("postgresql://"):
+        return research_db_url
+
+    # Fall back to DATABASE_URL provided directly by the Postgres service.
+    database_url = os.getenv("DATABASE_URL")
+    if database_url and database_url.startswith("postgresql://"):
+        return database_url
 
     # Otherwise construct from individual components — all variables are required
     required_vars = {
