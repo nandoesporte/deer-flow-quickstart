@@ -121,12 +121,28 @@ def get_database_url() -> str:
     if full_url:
         return full_url
 
-    # Otherwise construct from individual components
-    host = os.getenv("RESEARCH_DB_HOST", "localhost")
-    port = os.getenv("RESEARCH_DB_PORT", "5432")
-    database = os.getenv("RESEARCH_DB_NAME", "deerflow_research")
-    user = os.getenv("RESEARCH_DB_USER", "postgres")
-    password = os.getenv("RESEARCH_DB_PASSWORD", "postgres")
+    # Otherwise construct from individual components — all variables are required
+    required_vars = {
+        "RESEARCH_DB_HOST": os.getenv("RESEARCH_DB_HOST"),
+        "RESEARCH_DB_PORT": os.getenv("RESEARCH_DB_PORT"),
+        "RESEARCH_DB_NAME": os.getenv("RESEARCH_DB_NAME"),
+        "RESEARCH_DB_USER": os.getenv("RESEARCH_DB_USER"),
+        "RESEARCH_DB_PASSWORD": os.getenv("RESEARCH_DB_PASSWORD"),
+    }
+
+    missing = [name for name, value in required_vars.items() if not value]
+    if missing:
+        raise EnvironmentError(
+            f"Missing required database environment variables: {', '.join(missing)}. "
+            "Set RESEARCH_DB_URL or all of: RESEARCH_DB_HOST, RESEARCH_DB_PORT, "
+            "RESEARCH_DB_NAME, RESEARCH_DB_USER, RESEARCH_DB_PASSWORD."
+        )
+
+    host = required_vars["RESEARCH_DB_HOST"]
+    port = required_vars["RESEARCH_DB_PORT"]
+    database = required_vars["RESEARCH_DB_NAME"]
+    user = required_vars["RESEARCH_DB_USER"]
+    password = required_vars["RESEARCH_DB_PASSWORD"]
 
     return f"postgresql+pg8000://{user}:{password}@{host}:{port}/{database}"
 
